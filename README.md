@@ -1,17 +1,12 @@
 # Q402 Edge Paywall
 
-[![CI](https://github.com/pedieth/q402-edge-paywall/actions/workflows/ci.yml/badge.svg)](https://github.com/pedieth/q402-edge-paywall/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+x402 paywall middleware for Cloudflare Workers. It settles gasless USDC and USDT payments on Base and BNB Chain through the [Q402](https://q402.quackai.ai) relay.
 
-**x402 paywall middleware for Cloudflare Workers that settles gasless USDC and USDT payments on Base and BNB Chain through the [Q402](https://q402.quackai.ai) relay.**
+Community project, not built, endorsed, audited or maintained by Quack AI. "Q402" refers to Quack AI's public relay API, which this library calls. The official SDK and MCP server are at [quackai-org/q402-mcp](https://github.com/quackai-org/q402-mcp); see also the [Q402 docs](https://q402.quackai.ai/docs).
 
-> **Community project.** This is an independent open-source project. It is not built, endorsed, audited or maintained by Quack AI. "Q402" refers to Quack AI's public relay API, which this library calls. For the official SDK and MCP server see [quackai-org/q402-mcp](https://github.com/quackai-org/q402-mcp) and the [Q402 docs](https://q402.quackai.ai/docs).
+Put a price on any route of a Worker. Unpaid requests get `402 Payment Required` with machine-readable payment options. The client (usually an AI agent) signs one gasless authorization, retries, and gets the response with a settlement receipt in the headers.
 
----
-
-## What it does
-
-Put a price on any route of a Worker. Unpaid requests get an HTTP `402 Payment Required` with machine-readable payment options. A client (usually an AI agent) signs one gasless authorization, retries, and gets the response along with a settlement receipt in the headers.
+Standard x402 `exact` payments rely on EIP-3009 `transferWithAuthorization`. Native USDC on Base has it. USDT on Base and BNB Chain, and USDC on BNB Chain, generally don't, so a plain x402 seller can't accept them. Q402 settles ordinary ERC-20 transfers through an EIP-7702 delegation and pays gas from the seller's relay plan, so neither the agent nor the seller needs a native gas token.
 
 ```
 agent                         Worker + q402 paywall                   Q402 relay
@@ -30,25 +25,18 @@ agent                         Worker + q402 paywall                   Q402 relay
   │ ◀───────────────────────────────│                                     │
 ```
 
-- **Protect any route** by `METHOD /path` with `:params` and `*` wildcards.
-- **x402-shaped challenge**: `402` body plus `PAYMENT-REQUIRED` header (x402 v2), with `maxAmountRequired` for v1 clients.
-- **Base and BNB Chain, USDC and USDT**, all four by default, each narrowed per route.
-- **Verifies before it settles**: exact amount, recipient, token, facilitator, deadline window, EIP-712 witness signature, EIP-7702 delegation target and signer.
-- **Replay protection** using memory, Workers KV, or a Durable Object (strict).
-- **Settles before serving**: if the relay fails, the handler never runs.
-- **Receipts in headers**: `PAYMENT-RESPONSE` / `X-PAYMENT-RESPONSE` (base64 JSON), `X-Q402-Tx-Hash`, `X-Q402-Receipt-Id`, `X-Q402-Receipt-Url`, `X-Q402-Network`, `X-Q402-Mode`.
-- **Sandbox mode** runs the whole loop offline: no API key, no funds, no relay calls.
-- **Buyer helper** (`q402Fetch`) with a required per-request price cap, a recipient allowlist and chain/token preference.
-- **Discovery manifest** at `/.well-known/x402`.
+Features:
 
-## Why
-
-Standard x402 `exact` payments rely on EIP-3009 `transferWithAuthorization`. Native USDC on Base has it. USDT on Base and BNB Chain, and USDC on BNB Chain, generally do not, so a plain x402 seller can't take them. Q402 settles plain ERC-20 transfers through an EIP-7702 delegation and pays the gas from the seller's relay plan. That means:
-
-- agents can pay per request in **USDT or USDC on Base and BNB Chain**, and
-- neither the agent nor the seller needs native gas tokens.
-
-This library connects the x402 request/response pattern to the Q402 relay, so a Worker can charge for API calls in a few lines of code.
+- Protect routes by `METHOD /path`, with `:params` and `*` wildcards.
+- x402-shaped challenge: `402` body plus a `PAYMENT-REQUIRED` header (x402 v2), with `maxAmountRequired` for v1 clients.
+- Base and BNB Chain, USDC and USDT. All four by default; narrow them per route.
+- Checks before settling: exact amount, recipient, token, facilitator, deadline window, EIP-712 witness signature, EIP-7702 delegation target and signer.
+- Replay protection with memory, Workers KV, or a Durable Object (strict).
+- Settles before serving. If the relay fails, your handler never runs.
+- Receipt headers: `PAYMENT-RESPONSE` / `X-PAYMENT-RESPONSE` (base64 JSON), `X-Q402-Tx-Hash`, `X-Q402-Receipt-Id`, `X-Q402-Receipt-Url`, `X-Q402-Network`, `X-Q402-Mode`.
+- Sandbox mode runs the whole loop offline: no API key, no funds, no relay calls.
+- Buyer helper `q402Fetch` with a required per-request price cap, a recipient allowlist and chain/token preference.
+- Discovery manifest at `/.well-known/x402`.
 
 ## Install
 
@@ -56,9 +44,11 @@ This library connects the x402 request/response pattern to the Q402 relay, so a 
 npm install @pedieth/q402-edge-paywall viem hono
 ```
 
-> The package isn't on npm yet. Until it is, install from GitHub: `npm install github:pedieth/q402-edge-paywall`. `hono` is only needed for the Hono adapter.
+`hono` is only needed for the Hono adapter. Requires Node 22+ for local development.
 
-## Quick start (Hono)
+## Usage
+
+### Hono
 
 ```ts
 import { Hono } from "hono";
@@ -98,7 +88,7 @@ export default withQ402Paywall(
 
 `createQ402Paywall(config).handle(request, next)` is the core API if you need to plug it into anything else.
 
-## Configuration
+## Config
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
@@ -123,7 +113,7 @@ export default withQ402Paywall(
 | `price` | USD decimal string, e.g. `"0.01"`. Charged 1:1 in USDC/USDT and converted to each token's decimals (6 on Base, 18 on BNB Chain). |
 | `description`, `mimeType` | Shown in the 402 challenge. |
 | `networks`, `tokens`, `payTo` | Per-route overrides. |
-| `validate(request)` | Runs **before** any charge. Return a `Response` (e.g. 400) to reject bad input without taking payment. |
+| `validate(request)` | Runs before any charge. Return a `Response` (e.g. 400) to reject bad input without taking payment. |
 
 Supported assets (from the Q402 docs and the Q402 MCP client):
 
@@ -212,12 +202,12 @@ Signing an EIP-7702 authorization needs a local key. Most browser wallets don't 
 | | `mode: "sandbox"` | `mode: "live"` + `q402_test_*` key | `mode: "live"` + `q402_live_*` key |
 |---|---|---|---|
 | API key needed | no | Q402 sandbox key | Q402 trial or paid key |
-| Calls the relay | **never** | yes | yes |
+| Calls the relay | never | yes | yes |
 | Signature and payload checks | full | full | full |
-| Funds move | **no** | no (relay simulates) | **yes, real stablecoins** |
+| Funds move | no | no (relay simulates) | yes, real stablecoins |
 | Receipt headers | `rct_sandbox_…`, fake tx hash, `X-Q402-Mode: sandbox` | relay sandbox result | real `txHash`, Trust Receipt URL |
 
-Sandbox is the default in the demo. It's what the tests and CI use. Switching to live is deliberate: set `Q402_MODE = "live"`, point `Q402_PAY_TO` at your own wallet (the demo refuses its placeholder address in live mode), and add the key as a secret.
+The demo defaults to sandbox, and so do the tests and CI. Switching to live is deliberate: set `Q402_MODE = "live"`, point `Q402_PAY_TO` at your own wallet (the demo refuses its placeholder address in live mode), and add the key as a secret.
 
 In live mode, gas is sponsored according to your Q402 plan, but every payment still moves real stablecoins from the buyer to `payTo`.
 
@@ -274,22 +264,17 @@ npm run build       # library -> dist/
 npm run ci          # everything CI runs
 ```
 
-The test suite (50 tests) covers: challenge shape and per-chain decimals, the sandbox round trip, x402 v1 and v2 headers, the exact `/api/relay` request body against a mocked relay, receipt headers, facilitator caching, replay rejection, underpayment, wrong recipient, wrong facilitator, tampered payloads, impersonated payers, expired or too-distant deadlines, EIP-7702 delegation to a foreign contract or by a foreign signer, relay 400/402/429/500, non-success, and network errors (handler never runs), config validation, route matching, all three nonce stores, the Hono demo app end to end, buyer price caps and allowlists, and the plain Worker wrapper.
+Tests cover challenge shape and per-chain decimals, the sandbox round trip, x402 v1 and v2 headers, the exact `/api/relay` request body against a mocked relay, receipt headers, facilitator caching, replay rejection, underpayment, wrong recipient, wrong facilitator, tampered payloads, impersonated payers, expired or too-distant deadlines, EIP-7702 delegation to a foreign contract or by a foreign signer, relay 400/402/429/500, non-success, and network errors (handler never runs), config validation, route matching, all three nonce stores, the Hono demo app end to end, buyer price caps and allowlists, and the plain Worker wrapper.
 
-## Security notes and limits
+## Limitations
 
-- **Settle-then-serve.** Payment settles before your handler runs. If your handler then fails, the buyer has paid. Use `validate` to reject bad input before charging, and keep paid handlers simple.
-- **Use a strict nonce store in production.** Use the Durable Object store. The in-memory default is per isolate.
-- **API key.** The Q402 key is tied to your relay plan and gas. Keep it in a Worker secret.
-- **Implementation contracts.** Addresses come from the public Q402 docs and the Q402 MCP client. For Base the two sources list different implementation contracts. This library defaults to the one the current MCP client uses (`0xcb1C…142E`), and you can override it with `chainOverrides`. Check against the [Q402 docs](https://q402.quackai.ai/docs) before going live.
-- **Not audited.** Review the code before putting meaningful value behind it.
+- Settle, then serve. Payment settles before your handler runs, so if the handler fails the buyer has still paid. Reject bad input with `validate` and keep paid handlers simple.
+- The in-memory nonce store is per isolate. Use the Durable Object store in production.
+- The Q402 API key is tied to your relay plan and gas. Keep it in a Worker secret.
+- Implementation contract addresses come from the public Q402 docs and the Q402 MCP client. For Base the two list different contracts. This library defaults to the one the current MCP client uses (`0xcb1C…142E`); override it with `chainOverrides`. Check the [Q402 docs](https://q402.quackai.ai/docs) before going live.
+- Not audited. Review the code before putting real value behind it.
 
-## Roadmap
-
-- Verify Q402 `relay.success` webhooks and keep a D1 sales ledger
-- Optional standard x402 `exact` (EIP-3009) option for Base USDC alongside `q402`
-- MCP tool wrapper around `q402Fetch`
-- npm release
+Not done yet: verifying Q402 `relay.success` webhooks with a D1 sales ledger, an optional standard x402 `exact` (EIP-3009) option for Base USDC alongside `q402`, and an MCP tool wrapper around `q402Fetch`.
 
 ## License
 
