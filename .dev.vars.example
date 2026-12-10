@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+# Leave Q402_API_KEY empty to stay in sandbox mode.
+Q402_API_KEY=

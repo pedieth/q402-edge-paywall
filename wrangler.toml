@@ -1,0 +1,23 @@
+# Demo Worker: a pay-per-request quote and weather API behind Q402 Edge Paywall.
+name = "q402-edge-paywall-demo"
+main = "examples/quote-api/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# "sandbox" runs the full payment loop offline for free. Switch to "live" only
+# after setting Q402_PAY_TO to your own wallet and `wrangler secret put Q402_API_KEY`.
+Q402_MODE = "sandbox"
+Q402_PAY_TO = "0x000000000000000000000000000000000000dEaD"
+Q402_NETWORKS = "base,bnb"
+Q402_TOKENS = "USDC,USDT"
+Q402_QUOTE_PRICE = "0.01"
+Q402_WEATHER_PRICE = "0.02"
+
+# Strict replay protection: one Durable Object per payer.
+[[durable_objects.bindings]]
+name = "NONCES"
+class_name = "Q402NonceDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Q402NonceDurableObject"]

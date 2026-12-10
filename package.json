@@ -1,0 +1,85 @@
+{
+  "name": "q402-edge-paywall",
+  "version": "0.1.0",
+  "description": "x402 paywall middleware for Cloudflare Workers that settles gasless USDC/USDT payments on Base and BNB Chain through the Q402 relay. Community project.",
+  "type": "module",
+  "license": "MIT",
+  "author": "pedieth",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pedieth/q402-edge-paywall.git"
+  },
+  "homepage": "https://github.com/pedieth/q402-edge-paywall#readme",
+  "bugs": {
+    "url": "https://github.com/pedieth/q402-edge-paywall/issues"
+  },
+  "keywords": [
+    "x402",
+    "q402",
+    "cloudflare-workers",
+    "paywall",
+    "stablecoin",
+    "usdc",
+    "usdt",
+    "base",
+    "bnb-chain",
+    "eip-7702",
+    "ai-agents"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "default": "./dist/hono.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "tsc -p tsconfig.build.json",
+    "build:worker": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo:buyer": "tsx scripts/sandbox-buyer.ts",
+    "ci": "npm run typecheck && npm test && npm run build && npm run build:worker"
+  },
+  "dependencies": {
+    "viem": "^2.58.10"
+  },
+  "peerDependencies": {
+    "hono": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "hono": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "hono": "^5.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.0"
+  }
+}
