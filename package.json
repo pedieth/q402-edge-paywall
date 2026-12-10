@@ -1,5 +1,5 @@
 {
-  "name": "q402-edge-paywall",
+  "name": "@pedieth/q402-edge-paywall",
   "version": "0.1.0",
   "description": "x402 paywall middleware for Cloudflare Workers that settles gasless USDC/USDT payments on Base and BNB Chain through the Q402 relay. Community project.",
   "type": "module",
@@ -81,5 +81,8 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

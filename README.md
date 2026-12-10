@@ -53,7 +53,7 @@ This library connects the x402 request/response pattern to the Q402 relay, so a 
 ## Install
 
 ```bash
-npm install q402-edge-paywall viem hono
+npm install @pedieth/q402-edge-paywall viem hono
 ```
 
 > The package isn't on npm yet. Until it is, install from GitHub: `npm install github:pedieth/q402-edge-paywall`. `hono` is only needed for the Hono adapter.
@@ -62,7 +62,7 @@ npm install q402-edge-paywall viem hono
 
 ```ts
 import { Hono } from "hono";
-import { q402Paywall } from "q402-edge-paywall/hono";
+import { q402Paywall } from "@pedieth/q402-edge-paywall/hono";
 
 type Env = { Q402_MODE: "sandbox" | "live"; Q402_API_KEY?: string; Q402_PAY_TO: `0x${string}` };
 const app = new Hono<{ Bindings: Env }>();
@@ -87,7 +87,7 @@ export default app;
 ### Without a framework
 
 ```ts
-import { withQ402Paywall } from "q402-edge-paywall";
+import { withQ402Paywall } from "@pedieth/q402-edge-paywall";
 
 export default withQ402Paywall(
   (env: Env) => ({ mode: env.Q402_MODE, apiKey: env.Q402_API_KEY, payTo: env.Q402_PAY_TO,
@@ -145,7 +145,7 @@ Full addresses and Q402 implementation contracts are in [`src/chains.ts`](src/ch
 For the Durable Object store, re-export the class from your Worker entry and bind it (see [`wrangler.toml`](wrangler.toml)):
 
 ```ts
-export { Q402NonceDurableObject } from "q402-edge-paywall";
+export { Q402NonceDurableObject } from "@pedieth/q402-edge-paywall";
 ```
 
 ## The `q402` payment scheme
@@ -192,7 +192,7 @@ The client sends `PAYMENT-SIGNATURE` (or v1 `X-PAYMENT`) as base64 JSON:
 
 ```ts
 import { privateKeyToAccount } from "viem/accounts";
-import { q402Fetch } from "q402-edge-paywall/client";
+import { q402Fetch } from "@pedieth/q402-edge-paywall/client";
 
 const account = privateKeyToAccount(process.env.AGENT_KEY as `0x${string}`); // dedicated low-balance wallet
 const { response, paid } = await q402Fetch("https://your-worker.dev/api/quote", undefined, {
