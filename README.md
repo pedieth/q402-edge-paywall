@@ -1,5 +1,9 @@
 # Q402 Edge Paywall
 
+<p align="center">
+  <img src="assets/logo.png" alt="Q402 Edge Paywall" width="120">
+</p>
+
 x402 paywall middleware for Cloudflare Workers. It settles gasless USDC and USDT payments on Base and BNB Chain through the [Q402](https://q402.quackai.ai) relay.
 
 Community project, not built, endorsed, audited or maintained by Quack AI. "Q402" refers to Quack AI's public relay API, which this library calls. The official SDK and MCP server are at [quackai-org/q402-mcp](https://github.com/quackai-org/q402-mcp); see also the [Q402 docs](https://q402.quackai.ai/docs).
